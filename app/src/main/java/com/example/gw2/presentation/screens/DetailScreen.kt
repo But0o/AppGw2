@@ -32,15 +32,24 @@ import com.example.gw2.utils.DetailViewModel
 import com.example.gw2.utils.FavoritesViewModel
 import com.example.gw2.utils.FavoritesViewModelFactory
 import com.example.gw2.R
+import com.example.gw2.data.local.ItemDao
+import com.example.gw2.data.local.ItemDetailDao
 import com.example.gw2.data.repository.FavoritesRepository
 import com.example.gw2.utils.DetailViewModelFactory
+import com.google.firebase.auth.FirebaseAuth
 
 /**
  * DetailScreen: muestra los campos del ítem y, si es Recipe, lista los ingredientes obtenidos
  * desde /v2/recipes/{id}.
  */
 @Composable
-fun DetailScreen(itemId: String) {
+fun DetailScreen(
+    itemId:    String,
+    itemDao:   ItemDao,
+    detailDao: ItemDetailDao
+){
+    val currentUser = FirebaseAuth.getInstance().currentUser
+
     val detailViewModel: DetailViewModel = viewModel(
         factory = DetailViewModelFactory(RetrofitInstance.api)
     )
@@ -93,6 +102,8 @@ private fun DetailContent(
     recipeIngredients: List<RecipeIngredient>?,
     favoritesViewModel: FavoritesViewModel
 ) {
+    val currentUser = FirebaseAuth.getInstance().currentUser
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -145,14 +156,17 @@ private fun DetailContent(
                     }
                 }
 
+
                 // Corazón de favorito en la esquina
-                FavoriteToggleButton(
-                    item = item,
-                    favoritesViewModel = favoritesViewModel,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                )
+                if (currentUser != null) {
+                    FavoriteToggleButton(
+                        item = item,
+                        favoritesViewModel = favoritesViewModel,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                    )
+                }
             }
         }
 

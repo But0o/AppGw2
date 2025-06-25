@@ -1,28 +1,20 @@
 // app/src/main/java/com/example/gw2/presentation/home/HomeScreen.kt
-
 package com.example.gw2.presentation.home
 
-import android.R
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.rememberAsyncImagePainter
+import coil.compose.AsyncImage
 import com.example.gw2.data.model.ItemDetail
 import com.example.gw2.presentation.components.SearchBar
 import com.example.gw2.utils.FavoritesViewModel
@@ -36,97 +28,77 @@ fun HomeScreen(
     favoritesViewModel: FavoritesViewModel,
     onItemClick: (Int) -> Unit
 ) {
-    // Observamos el estado de búsqueda y resultados en ItemViewModel
-    val searchQuery by itemViewModel.searchQuery.collectAsState()
-    val searchResults by itemViewModel.searchResults.collectAsState()
+    // 1) Estado desde el ViewModel
+    val items by itemViewModel.itemsFlow.collectAsState()
 
-    // Observamos el flujo de ítems recomendados en HomeViewModel
-    val recommendedItems by homeViewModel.recommendedItems.collectAsState()
-    val favorites  by favoritesViewModel.favorites.collectAsState()
-    val user = FirebaseAuth.getInstance().currentUser
-    val favoriteItems by favoritesViewModel.favorites.collectAsState()
+    // 2) Búsqueda local
+    var query by remember { mutableStateOf("") }
+    val filteredItems = remember(items, query) {
+        if (query.isBlank()) emptyList()
+        else items.filter { it.name.contains(query, ignoreCase = true) }
+    }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        // 1) Barra de búsqueda
+    Column(modifier = Modifier.fillMaxSize()) {
         SearchBar(
-            query = searchQuery,
-            onQueryChange = { itemViewModel.updateSearchQuery(it) },
-            onSearch = { /* Podrías forzar la búsqueda manualmente si quisieras */
-                // Por ejemplo, aquí podrías llamar a itemViewModel.searchItems(searchQuery)
-                // (pero si ya usas updateSearchQuery para cada cambio de texto, probablemente
-                //  no necesites hacer nada extra aquí)
-            }
+            query = query,
+            onQueryChange = { query = it },
+            onSearch = { /* no-op */ }
         )
-        Spacer(modifier = Modifier.height(16.dp))
 
-        if (searchQuery.isNotEmpty()) {
-            // 2) Si hay texto en búsqueda, mostramos resultados en lista vertical
-            if (searchResults.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No se encontraron ítems para \"$searchQuery\"",
-                        fontSize = 16.sp
-                    )
+        if (query.isNotBlank()) {
+            // Modo búsqueda
+            if (filteredItems.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("No se encontraron ítems para “$query”", fontSize = 16.sp)
                 }
             } else {
-                LazyColumn {
-                    items(searchResults) { item ->
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(filteredItems) { item ->
                         ItemRow(item = item, onClick = onItemClick)
                     }
                 }
             }
         } else {
-            // 3) Si la búsqueda está vacía, mostramos “Objetos Recomendados”
+            // Modo normal: lista completa + recomendados + favoritos
             Text(
                 text = "Objetos Recomendados",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                modifier = Modifier.padding(bottom = 12.dp)
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
+                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
             )
-
+            val recommended by homeViewModel.recommendedItems.collectAsState()
             LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(240.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    .height(240.dp)
+                    .padding(start = 16.dp)
             ) {
-                items(recommendedItems) { item ->
+                items(recommended) { item ->
                     ItemCard(item = item, onClick = onItemClick)
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(Modifier.height(24.dp))
 
-            // 4) Sección de “Objetos Favoritos” (vacía por el momento)
-            Text("Objetos Favoritos",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                modifier = Modifier.padding(bottom = 12.dp)
+            Text(
+                text = "Objetos Favoritos",
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
+                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
             )
-            if (FirebaseAuth.getInstance().currentUser == null) {
-                Text("Inicia sesión para guardar favoritos")
-            } else if (favoriteItems.isEmpty()) {
-                Text("Todavía no tienes favoritos.")
-            } else {
-                val firstTen = favoriteItems.take(5)
-                LazyRow(
+            val user = FirebaseAuth.getInstance().currentUser
+            val favItems by favoritesViewModel.favorites.collectAsState()
+
+            when {
+                user == null -> Text("Inicia sesión para guardar favoritos", modifier = Modifier.padding(16.dp))
+                favItems.isEmpty() -> Text("Todavía no tienes favoritos.", modifier = Modifier.padding(16.dp))
+                else -> LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(240.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        .height(240.dp)
+                        .padding(start = 16.dp)
                 ) {
-                    items(firstTen) { item ->
+                    items(favItems.take(5)) { item ->
                         ItemCard(item = item, onClick = onItemClick)
                     }
                 }
@@ -136,68 +108,50 @@ fun HomeScreen(
 }
 
 @Composable
-fun ItemCard(item: ItemDetail, onClick: (Int) -> Unit) {
+private fun ItemCard(item: ItemDetail, onClick: (Int) -> Unit) {
     Card(
         modifier = Modifier
             .width(200.dp)
             .fillMaxHeight()
             .clickable { onClick(item.id) },
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-        ) {
-            Image(
-                painter = rememberAsyncImagePainter(item.icon),
+        Column(Modifier.padding(12.dp)) {
+            AsyncImage(
+                model = item.icon,
                 contentDescription = item.name,
                 modifier = Modifier
                     .size(170.dp)
-                    .clip(MaterialTheme.shapes.medium),
-                alignment = Alignment.Center
-
+                    .clip(MaterialTheme.shapes.medium)
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = item.name,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 18.sp),
-                fontWeight = FontWeight.SemiBold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Left,
-                maxLines = 2
-            )
+            Spacer(Modifier.height(8.dp))
+            Text(item.name, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 18.sp))
         }
     }
 }
 
 @Composable
-fun ItemRow(item: ItemDetail, onClick: (Int) -> Unit) {
+private fun ItemRow(item: ItemDetail, onClick: (Int) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
             .clickable { onClick(item.id) }
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-        Image(
-            painter = rememberAsyncImagePainter(item.icon),
+        AsyncImage(
+            model = item.icon,
             contentDescription = item.name,
             modifier = Modifier
                 .size(56.dp)
                 .clip(MaterialTheme.shapes.medium)
         )
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(Modifier.width(16.dp))
         Column {
-            Text(
-                text = item.name,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp)
-            )
-            val subtypeText = item.details?.type?.let { " - $it" } ?: ""
-            Text(
-                text = "${item.type}$subtypeText",
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp)
-            )
+            Text(item.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp))
+            val subtype = item.details?.type?.let { " – $it" } ?: ""
+            Text("${item.type}$subtype", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp))
         }
     }
 }

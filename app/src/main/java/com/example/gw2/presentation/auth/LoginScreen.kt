@@ -46,6 +46,7 @@ fun LoginScreen(
 
     var emailInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
+    var usernameInput by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
 
     // Configuración de GoogleSignInClient
@@ -113,6 +114,15 @@ fun LoginScreen(
                 color = Color.Gray
             )
             Spacer(modifier = Modifier.height(24.dp))
+
+            // Campo de usuario
+            OutlinedTextField(
+                value = usernameInput,
+                onValueChange = { usernameInput = it },
+                label = { Text("Nombre de usuario") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
 
             // Campo de correo
             OutlinedTextField(

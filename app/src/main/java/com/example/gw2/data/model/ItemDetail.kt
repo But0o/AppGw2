@@ -2,10 +2,12 @@
 
 package com.example.gw2.data.model
 
+import com.example.gw2.data.local.ItemEntity
+
 data class ItemDetail(
     val id: Int,
     val name: String,
-    val icon: String,
+    val icon: String?,
     val type: String,
     val rarity: String,
     val level: Int,
@@ -21,10 +23,6 @@ data class ItemDetails(
     val defense: Int? = null,          // si es armadura
 
     val infix_upgrade: InfixUpgrade? = null,
-
-    // NOTA: Los “ingredients” de receta ya no irán aquí,
-    //       porque la API los provee desde /v2/recipes/{id}.
-    // val ingredients: List<CraftingIngredient>? = null // (ya no lo necesitamos)
 )
 
 data class InfixUpgrade(

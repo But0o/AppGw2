@@ -3,9 +3,11 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     id("com.google.gms.google-services")
+    id("kotlin-kapt")
 }
 
 android {
+
     namespace = "com.example.gw2"
     compileSdk = 35
 
@@ -54,8 +56,15 @@ android {
     }
 }
 
+
 dependencies {
 
+    implementation ("androidx.room:room-paging:2.5.2")
+    implementation("androidx.room:room-runtime:2.5.2")
+    implementation(libs.androidx.paging.common.android)
+    implementation(libs.androidx.paging.compose.android)
+    kapt("androidx.room:room-compiler:2.5.2")
+    implementation("androidx.room:room-ktx:2.5.2")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

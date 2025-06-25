@@ -1,65 +1,161 @@
-// app/src/main/java/com/example/gw2/presentation/screens/ProfileScreen.kt
+// app/src/main/java/com/example/gw2/presentation/profile/ProfileScreen.kt
+package com.example.gw2.presentation.profile
 
-package com.example.gw2.presentation.screens
-
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.gw2.utils.SessionManager
-import com.google.firebase.auth.FirebaseAuth
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gw2.R
+import com.example.gw2.presentation.components.ItemCard
+import com.example.gw2.utils.FavoritesViewModel
+import com.example.gw2.utils.ProfileViewModelFactory
+import com.google.firebase.auth.FirebaseAuth
 
 @Composable
-fun ProfileScreen(onLogout: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        val currentUser = FirebaseAuth.getInstance().currentUser
-        if (currentUser != null) {
-            Text(text = "¡Bienvenido, ${currentUser.displayName ?: currentUser.email ?: "Usuario"}!")
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "Correo: ${currentUser.email ?: "No disponible"}")
-            Spacer(modifier = Modifier.height(32.dp))
-            Button(onClick = {
-                // 1) Cerrar sesión de FirebaseAuth
-                FirebaseAuth.getInstance().signOut()
+fun ProfileScreen(
+    favoritesViewModel: FavoritesViewModel,
+    onLogout: () -> Unit,
+    viewModel: UserProfileViewModel = viewModel(factory = ProfileViewModelFactory())
+) {
+    // Estado de la cuenta
+    val account by viewModel.account.collectAsState()
+    // Campo local para introducir la API Key
+    var apiKeyInput by remember { mutableStateOf("") }
 
-                // 2) Cerrar sesión de GoogleSignIn para forzar elegir cuenta
-                val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                    .requestIdToken(context.getString(R.string.default_web_client_id))
-                    .requestEmail()
-                    .build()
-                val googleSignInClient = GoogleSignIn.getClient(context, gso)
-                googleSignInClient.signOut().addOnCompleteListener {
-                    SessionManager.clear()
-                    onLogout()
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        // ── CABECERA: FOTO + NOMBRE + RANK ───
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(96.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                    .clickable {
+                        // TODO: integrar selector de imagen
+                    }
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_user_placeholder),
+                    contentDescription = "Placeholder usuario",
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            Spacer(Modifier.width(16.dp))
+
+            Column {
+                Text(
+                    text = account?.name ?: "Sin nombre",
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Rank WvW: ${account?.wvwRank ?: 0}",
+                    fontSize = 16.sp
+                )
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // ── API KEY ─────────────────────────
+        OutlinedTextField(
+            value = apiKeyInput,
+            onValueChange = { apiKeyInput = it },
+            label = { Text("API Key GW2") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = { viewModel.updateApiKey(apiKeyInput) },
+            modifier = Modifier.align(Alignment.End)
+        ) {
+            Text("Cargar datos")
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // ── SCROLL HORIZONTAL DLC ────────────
+        Text("DLC Disponibles:", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(account?.access.orEmpty()) { dlc ->
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    tonalElevation = 4.dp
+                ) {
+                    Text(
+                        text = dlc,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
                 }
-            }) {
-                Text(text = "Cerrar sesión")
             }
+        }
+
+        Spacer(Modifier.height(24.dp))
+        // ── SCROLL FAVORITES ITEMS ───────────
+        Text(
+            text = "Tus Favoritos",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+        )
+
+        // Colectamos el Flow<List<ItemDetail>>
+        val favItems by favoritesViewModel.favorites.collectAsState()
+
+        if (favItems.isEmpty()) {
+            Text(
+                "No tienes favoritos aún",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                textAlign = TextAlign.Center
+            )
         } else {
-            // Caso invitado
-            val email = SessionManager.email ?: "Invitado"
-            Text(text = "¡Bienvenido, $email!")
-            Spacer(modifier = Modifier.height(32.dp))
-            Button(onClick = {
-                FirebaseAuth.getInstance().signOut()
-                SessionManager.clear()
-                onLogout()
-            }) {
-                Text(text = "Cerrar sesión")
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp)
+                    .padding(start = 16.dp)
+            ) {
+                items(favItems.take(5)) { item ->
+                    ItemCard(item = item)
+                }
             }
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // ── LOGOUT ───────────────────────────
+        Button(
+            onClick = {
+                // 1) Cierra la sesión de Firebase…
+                FirebaseAuth.getInstance().signOut()
+                // 2) Navega fuera (por ejemplo a login)
+                onLogout()
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Cerrar sesión")
         }
     }
 }

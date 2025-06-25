@@ -20,6 +20,8 @@ composeBom = "2024.09.00"
 retrofit = "2.9.0"
 gson = "2.10.1"
 comGoogleGmsGoogleServicesGradlePlugin = "4.4.2"
+pagingCommonAndroid = "3.3.6"
+pagingComposeAndroid = "3.3.6"
 
 
 [libraries]
@@ -50,6 +52,8 @@ retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit
 gsonConverter = { module = "com.squareup.retrofit2:converter-gson", version.ref = "retrofit" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 com-google-gms-google-services-gradle-plugin = { group = "com.google.gms.google-services", name = "com.google.gms.google-services.gradle.plugin", version.ref = "comGoogleGmsGoogleServicesGradlePlugin" }
+androidx-paging-common-android = { group = "androidx.paging", name = "paging-common-android", version.ref = "pagingCommonAndroid" }
+androidx-paging-compose-android = { group = "androidx.paging", name = "paging-compose-android", version.ref = "pagingComposeAndroid" }
 
 
 [plugins]

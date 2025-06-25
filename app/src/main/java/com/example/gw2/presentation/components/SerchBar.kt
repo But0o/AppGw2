@@ -63,7 +63,7 @@ fun SearchBar(
             onValueChange = { onQueryChange(it) },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp), // Altura interna de la caja de texto
+                .height(70.dp), // Altura interna de la caja de texto
             placeholder = {
                 androidx.compose.material3.Text(
                     text = placeholder,

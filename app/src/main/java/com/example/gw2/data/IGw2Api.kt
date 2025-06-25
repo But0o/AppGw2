@@ -1,5 +1,6 @@
 package com.example.gw2.data.api
 
+import com.example.gw2.data.model.AccountResponse
 import com.example.gw2.data.model.ItemDetail
 import com.example.gw2.data.model.RecipeResponse
 import retrofit2.http.GET
@@ -25,4 +26,9 @@ interface IGw2Api {
     suspend fun getRecipeById(
         @Path("id") id: Int
     ): RecipeResponse
+
+    @GET("v2/account")
+    suspend fun getAccount(
+        @Query("access_token") apiKey: String
+    ): AccountResponse
 }

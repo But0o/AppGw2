@@ -12,6 +12,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import com.example.gw2.R
+import com.example.gw2.data.local.ItemDao
+import com.example.gw2.data.local.ItemDetailDao
+import com.example.gw2.utils.SplashViewModel
 
 /**
  * LoadingScreen: muestra un logo en el centro + texto “Farmeando Objetos”
@@ -22,8 +25,8 @@ import com.example.gw2.R
 @Composable
 fun LoadingScreen(
     currentCount: Int,
-    totalCount: Int
-) {
+    totalCount:   Int,
+){
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
